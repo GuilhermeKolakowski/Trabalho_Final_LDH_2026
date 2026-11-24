@@ -127,7 +127,12 @@ module DE10_LITE_Golden_Top(
 //  REG/WIRE declarations
 //=======================================================
 
-	wire rst, clk_1s;
+	wire rst, clk_1ms, clk_1s;
+	wire inicio, jogada;
+	wire [1:0] cor;
+
+	wire [3:0] n_inicio, n_jogadas;
+	wire [1:0] ultima_cor;
 
 	assign rst = ~KEY[0];	// KEY0 = reset
 
@@ -135,23 +140,56 @@ module DE10_LITE_Golden_Top(
 //  Structural coding
 //=======================================================
 
+	// divisores sem reset: o clock nunca para, entao os blocos veem o reset
+	clk_1ms div_1ms (
+		.rst(1'b0),
+		.clk_50M(MAX10_CLK1_50),
+		.clk_out(clk_1ms)
+	);
+
 	clk_1s div_1s (
-		.rst(rst),
+		.rst(1'b0),
 		.clk_50M(MAX10_CLK1_50),
 		.clk_out(clk_1s)
 	);
 
-	// LEDR9 pisca a 1 Hz e SW0-SW3 acendem LEDR0-LEDR3
+	edge_detector botao (
+		.clk(clk_1ms),
+		.rst(rst),
+		.button(~KEY[1]),		// KEY1 = inicio
+		.but_press(inicio),
+		.but_release()
+	);
+
+	leitura_sw switches (
+		.clk(clk_1ms),
+		.rst(rst),
+		.sw(SW[3:0]),
+		.jogada(jogada),
+		.cor(cor)
+	);
+
+	teste_entradas teste (
+		.clk(clk_1ms),
+		.rst(rst),
+		.inicio(inicio),
+		.jogada(jogada),
+		.cor(cor),
+		.n_inicio(n_inicio),
+		.n_jogadas(n_jogadas),
+		.ultima_cor(ultima_cor)
+	);
+
 	assign LEDR[9]   = clk_1s;
 	assign LEDR[8:4] = 5'b0;
 	assign LEDR[3:0] = SW[3:0];
 
-	// displays apagados
-	assign HEX0 = 8'hFF;
-	assign HEX1 = 8'hFF;
+	bin7seg d0 (.bin({2'b00, ultima_cor}), .hex(HEX0));	// ultima cor (0-3)
+	bin7seg d1 (.bin(n_jogadas), .hex(HEX1));			// numero de jogadas
+	bin7seg d5 (.bin(n_inicio), .hex(HEX5));			// vezes que KEY1 foi apertado
+
 	assign HEX2 = 8'hFF;
 	assign HEX3 = 8'hFF;
 	assign HEX4 = 8'hFF;
-	assign HEX5 = 8'hFF;
 
 endmodule
