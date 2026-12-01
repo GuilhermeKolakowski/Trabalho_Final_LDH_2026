@@ -129,7 +129,7 @@ module DE10_LITE_Golden_Top(
 
 	wire rst, clk_1ms, clk_1s;
 	wire inicio, jogada;
-	wire [1:0] cor;
+	wire [1:0] cor, sorteio, cor_sorteada;
 
 	wire [3:0] n_inicio, n_jogadas;
 	wire [1:0] ultima_cor;
@@ -169,15 +169,23 @@ module DE10_LITE_Golden_Top(
 		.cor(cor)
 	);
 
+	lfsr gerador (
+		.clk(clk_1ms),
+		.rst(rst),
+		.cor(sorteio)
+	);
+
 	teste_entradas teste (
 		.clk(clk_1ms),
 		.rst(rst),
 		.inicio(inicio),
 		.jogada(jogada),
 		.cor(cor),
+		.sorteio(sorteio),
 		.n_inicio(n_inicio),
 		.n_jogadas(n_jogadas),
-		.ultima_cor(ultima_cor)
+		.ultima_cor(ultima_cor),
+		.cor_sorteada(cor_sorteada)
 	);
 
 	assign LEDR[9]   = clk_1s;
@@ -188,8 +196,9 @@ module DE10_LITE_Golden_Top(
 	bin7seg d1 (.bin(n_jogadas), .hex(HEX1));			// numero de jogadas
 	bin7seg d5 (.bin(n_inicio), .hex(HEX5));			// vezes que KEY1 foi apertado
 
+	bin7seg d3 (.bin({2'b00, cor_sorteada}), .hex(HEX3));	// cor sorteada no KEY1 (0-3)
+
 	assign HEX2 = 8'hFF;
-	assign HEX3 = 8'hFF;
 	assign HEX4 = 8'hFF;
 
 endmodule
