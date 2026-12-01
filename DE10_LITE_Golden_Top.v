@@ -128,8 +128,9 @@ module DE10_LITE_Golden_Top(
 //=======================================================
 
 	wire rst, clk_1ms, clk_1s;
-	wire inicio, jogada, escreve;
-	wire [1:0] cor, sorteio, cor_lida, ultima_cor;
+	wire inicio, jogada, escreve, zera_tempo, contando, timeout;
+	wire [1:0] cor, sorteio, cor_lida;
+	wire [2:0] segundos;
 	wire [5:0] tamanho;
 
 	assign rst = ~KEY[0];	// KEY0 = reset
@@ -178,10 +179,19 @@ module DE10_LITE_Golden_Top(
 		.rst(rst),
 		.inicio(inicio),
 		.jogada(jogada),
-		.cor(cor),
 		.escreve(escreve),
-		.tamanho(tamanho),
-		.ultima_cor(ultima_cor)
+		.zera_tempo(zera_tempo),
+		.contando(contando),
+		.tamanho(tamanho)
+	);
+
+	timer_jogada tempo (
+		.rst(rst),
+		.clk(clk_1ms),
+		.conta(contando),
+		.zera(zera_tempo),
+		.segundos(segundos),
+		.timeout(timeout)
 	);
 
 	memoria sequencia (
@@ -195,14 +205,15 @@ module DE10_LITE_Golden_Top(
 	);
 
 	assign LEDR[9]   = clk_1s;
-	assign LEDR[8:4] = 5'b0;
+	assign LEDR[8]   = timeout;
+	assign LEDR[7:4] = 4'b0;
 	assign LEDR[3:0] = SW[3:0];
 
-	bin7seg d0 (.bin({2'b00, ultima_cor}), .hex(HEX0));		// ultimo switch jogado (0-3)
-	bin7seg d1 (.bin({2'b00, cor_lida}), .hex(HEX1));		// cor guardada na posicao lida (0-3)
-	bin7seg d2 (.bin(SW[7:4]), .hex(HEX2));					// posicao lida (hexa)
-	bin7seg d3 (.bin({3'b000, SW[8]}), .hex(HEX3));
-	bin7seg d4 (.bin(tamanho[3:0]), .hex(HEX4));			// tamanho da sequencia (hexa)
-	bin7seg d5 (.bin({2'b00, tamanho[5:4]}), .hex(HEX5));
+	bin7seg d5 (.bin({1'b0, segundos}), .hex(HEX5));		// tempo restante (5 a 0)
+	bin7seg d4 (.bin({2'b00, cor_lida}), .hex(HEX4));		// cor guardada na posicao lida (0-3)
+	bin7seg d3 (.bin({3'b000, SW[8]}), .hex(HEX3));			// posicao lida (hexa)
+	bin7seg d2 (.bin(SW[7:4]), .hex(HEX2));
+	bin7seg d1 (.bin({2'b00, tamanho[5:4]}), .hex(HEX1));	// tamanho da sequencia (hexa)
+	bin7seg d0 (.bin(tamanho[3:0]), .hex(HEX0));
 
 endmodule
