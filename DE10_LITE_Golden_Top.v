@@ -128,10 +128,12 @@ module DE10_LITE_Golden_Top(
 //=======================================================
 
 	wire rst, clk_1ms, clk_1s;
-	wire inicio, jogada, escreve, zera_tempo, contando, timeout;
+	wire inicio, jogada, escreve, contando, timeout, show_done;
 	wire [1:0] cor, sorteio, cor_lida;
 	wire [2:0] segundos;
+	wire [4:0] posicao;
 	wire [5:0] tamanho;
+	wire [3:0] leds;
 
 	assign rst = ~KEY[0];	// KEY0 = reset
 
@@ -178,9 +180,8 @@ module DE10_LITE_Golden_Top(
 		.clk(clk_1ms),
 		.rst(rst),
 		.inicio(inicio),
-		.jogada(jogada),
+		.show_done(show_done),
 		.escreve(escreve),
-		.zera_tempo(zera_tempo),
 		.contando(contando),
 		.tamanho(tamanho)
 	);
@@ -189,7 +190,7 @@ module DE10_LITE_Golden_Top(
 		.rst(rst),
 		.clk(clk_1ms),
 		.conta(contando),
-		.zera(zera_tempo),
+		.zera(jogada),				// jogada feita: volta para 5 s
 		.segundos(segundos),
 		.timeout(timeout)
 	);
@@ -200,20 +201,32 @@ module DE10_LITE_Golden_Top(
 		.escreve(escreve),
 		.end_escrita(tamanho[4:0]),
 		.cor_in(sorteio),
-		.end_leitura(SW[8:4]),		// SW4-SW8 escolhem a posicao lida
+		.end_leitura(posicao),
 		.cor_out(cor_lida)
+	);
+
+	mostra_seq exibe (
+		.clk(clk_1ms),
+		.rst(rst),
+		.mostra(inicio),			// KEY1: mostra a sequencia inteira
+		.tamanho(tamanho),
+		.cor(cor_lida),
+		.posicao(posicao),
+		.leds(leds),
+		.show_done(show_done)
 	);
 
 	assign LEDR[9]   = clk_1s;
 	assign LEDR[8]   = timeout;
 	assign LEDR[7:4] = 4'b0;
-	assign LEDR[3:0] = SW[3:0];
+	assign LEDR[3:0] = leds;
 
 	bin7seg d5 (.bin({1'b0, segundos}), .hex(HEX5));		// tempo restante (5 a 0)
-	bin7seg d4 (.bin({2'b00, cor_lida}), .hex(HEX4));		// cor guardada na posicao lida (0-3)
-	bin7seg d3 (.bin({3'b000, SW[8]}), .hex(HEX3));			// posicao lida (hexa)
-	bin7seg d2 (.bin(SW[7:4]), .hex(HEX2));
+	bin7seg d3 (.bin({3'b000, posicao[4]}), .hex(HEX3));	// posicao mostrada (hexa)
+	bin7seg d2 (.bin(posicao[3:0]), .hex(HEX2));
 	bin7seg d1 (.bin({2'b00, tamanho[5:4]}), .hex(HEX1));	// tamanho da sequencia (hexa)
 	bin7seg d0 (.bin(tamanho[3:0]), .hex(HEX0));
+
+	assign HEX4 = 8'hFF;
 
 endmodule
