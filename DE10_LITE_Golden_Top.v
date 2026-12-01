@@ -129,7 +129,8 @@ module DE10_LITE_Golden_Top(
 
 	wire rst, clk_1ms, clk_1s;
 	wire inicio, jogada, timeout, show_done;
-	wire zera, escreve, mostrando, aguardando, game_over, vitoria;
+	wire zera, escreve, mostrando, aguardando, ponto, game_over, vitoria;
+	wire [3:0] pts_dez, pts_uni, rec_dez, rec_uni;
 	wire [1:0] cor, sorteio, cor_lida;
 	wire [2:0] segundos;
 	wire [4:0] posicao, indice, end_leitura;
@@ -193,6 +194,7 @@ module DE10_LITE_Golden_Top(
 		.escreve(escreve),
 		.mostrando(mostrando),
 		.aguardando(aguardando),
+		.ponto(ponto),
 		.game_over(game_over),
 		.vitoria(vitoria),
 		.nivel(nivel),
@@ -241,12 +243,23 @@ module DE10_LITE_Golden_Top(
 		.leds(LEDR)
 	);
 
-	bin7seg d5 (.bin({1'b0, segundos}), .hex(HEX5));		// tempo restante (5 a 0)
-	bin7seg d1 (.bin({2'b00, nivel[5:4]}), .hex(HEX1));		// nivel (hexa)
-	bin7seg d0 (.bin(nivel[3:0]), .hex(HEX0));
+	placar pontos (
+		.clk(clk_1ms),
+		.rst(rst),
+		.zera(zera),
+		.ponto(ponto),
+		.pts_dez(pts_dez),
+		.pts_uni(pts_uni),
+		.rec_dez(rec_dez),
+		.rec_uni(rec_uni)
+	);
+
+	bin7seg d5 (.bin({1'b0, segundos}), .hex(HEX5));	// tempo restante (5 a 0)
+	bin7seg d3 (.bin(rec_dez), .hex(HEX3));				// recorde
+	bin7seg d2 (.bin(rec_uni), .hex(HEX2));
+	bin7seg d1 (.bin(pts_dez), .hex(HEX1));				// placar
+	bin7seg d0 (.bin(pts_uni), .hex(HEX0));
 
 	assign HEX4 = 8'hFF;
-	assign HEX3 = 8'hFF;
-	assign HEX2 = 8'hFF;
 
 endmodule

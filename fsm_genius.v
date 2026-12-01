@@ -23,6 +23,7 @@ module fsm_genius (
 	output escreve,				// grava a cor sorteada
 	output mostrando,
 	output aguardando,
+	output ponto,				// completou um nivel
 	output game_over,
 	output vitoria,
 	output reg [5:0] nivel,		// tamanho da sequencia
@@ -105,6 +106,7 @@ module fsm_genius (
 	assign escreve    = (state == `SORTEIA);
 	assign mostrando  = (state == `MOSTRA);
 	assign aguardando = (state == `AGUARDA);
+	assign ponto      = (state == `ACERTOU);
 	assign game_over  = (state == `GAME_OVER);
 	assign vitoria    = (state == `VITORIA);
 
