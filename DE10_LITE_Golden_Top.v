@@ -128,14 +128,18 @@ module DE10_LITE_Golden_Top(
 //=======================================================
 
 	wire rst, clk_1ms, clk_1s;
-	wire inicio, jogada, escreve, contando, timeout, show_done;
+	wire inicio, jogada, timeout, show_done;
+	wire zera, escreve, mostrando, aguardando, game_over, vitoria;
 	wire [1:0] cor, sorteio, cor_lida;
 	wire [2:0] segundos;
-	wire [4:0] posicao;
-	wire [5:0] tamanho;
-	wire [3:0] leds;
+	wire [4:0] posicao, indice, end_leitura;
+	wire [5:0] nivel;
+	wire [3:0] seq_leds;
 
 	assign rst = ~KEY[0];	// KEY0 = reset
+
+	// memoria: lida pela exibicao na MOSTRA e pela conferencia na AGUARDA
+	assign end_leitura = mostrando ? posicao : indice;
 
 //=======================================================
 //  Structural coding
@@ -176,21 +180,30 @@ module DE10_LITE_Golden_Top(
 		.cor(sorteio)
 	);
 
-	teste_entradas teste (
+	fsm_genius fsm (
 		.clk(clk_1ms),
 		.rst(rst),
 		.inicio(inicio),
+		.jogada(jogada),
+		.cor(cor),
+		.cor_esperada(cor_lida),
 		.show_done(show_done),
+		.timeout(timeout),
+		.zera(zera),
 		.escreve(escreve),
-		.contando(contando),
-		.tamanho(tamanho)
+		.mostrando(mostrando),
+		.aguardando(aguardando),
+		.game_over(game_over),
+		.vitoria(vitoria),
+		.nivel(nivel),
+		.indice(indice)
 	);
 
 	timer_jogada tempo (
 		.rst(rst),
 		.clk(clk_1ms),
-		.conta(contando),
-		.zera(jogada),				// jogada feita: volta para 5 s
+		.conta(aguardando),			// tempo so corre esperando a jogada
+		.zera(jogada),
 		.segundos(segundos),
 		.timeout(timeout)
 	);
@@ -198,35 +211,42 @@ module DE10_LITE_Golden_Top(
 	memoria sequencia (
 		.clk(clk_1ms),
 		.rst(rst),
+		.zera(zera),
 		.escreve(escreve),
-		.end_escrita(tamanho[4:0]),
+		.end_escrita(nivel[4:0]),
 		.cor_in(sorteio),
-		.end_leitura(posicao),
+		.end_leitura(end_leitura),
 		.cor_out(cor_lida)
 	);
 
 	mostra_seq exibe (
 		.clk(clk_1ms),
 		.rst(rst),
-		.mostra(inicio),			// KEY1: mostra a sequencia inteira
-		.tamanho(tamanho),
+		.mostra(mostrando),
+		.tamanho(nivel),
 		.cor(cor_lida),
 		.posicao(posicao),
-		.leds(leds),
+		.leds(seq_leds),
 		.show_done(show_done)
 	);
 
-	assign LEDR[9]   = clk_1s;
-	assign LEDR[8]   = timeout;
-	assign LEDR[7:4] = 4'b0;
-	assign LEDR[3:0] = leds;
+	controle_leds leds (
+		.mostrando(mostrando),
+		.aguardando(aguardando),
+		.game_over(game_over),
+		.vitoria(vitoria),
+		.pisca(clk_1s),
+		.seq_leds(seq_leds),
+		.sw(SW[3:0]),
+		.leds(LEDR)
+	);
 
 	bin7seg d5 (.bin({1'b0, segundos}), .hex(HEX5));		// tempo restante (5 a 0)
-	bin7seg d3 (.bin({3'b000, posicao[4]}), .hex(HEX3));	// posicao mostrada (hexa)
-	bin7seg d2 (.bin(posicao[3:0]), .hex(HEX2));
-	bin7seg d1 (.bin({2'b00, tamanho[5:4]}), .hex(HEX1));	// tamanho da sequencia (hexa)
-	bin7seg d0 (.bin(tamanho[3:0]), .hex(HEX0));
+	bin7seg d1 (.bin({2'b00, nivel[5:4]}), .hex(HEX1));		// nivel (hexa)
+	bin7seg d0 (.bin(nivel[3:0]), .hex(HEX0));
 
 	assign HEX4 = 8'hFF;
+	assign HEX3 = 8'hFF;
+	assign HEX2 = 8'hFF;
 
 endmodule

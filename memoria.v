@@ -2,6 +2,7 @@
 module memoria (
 	input clk,
 	input rst,
+	input zera,				// limpa a memoria (jogo novo)
 	input escreve,
 	input [4:0] end_escrita,
 	input [1:0] cor_in,
@@ -17,6 +18,8 @@ module memoria (
 
 	always @(posedge clk) begin
 		if(rst)
+			seq <= 0;
+		else if(zera)
 			seq <= 0;
 		else if(escreve)
 			seq <= seq + nova;		// posicao estava em 0, entao somar = gravar
